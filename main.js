@@ -7,14 +7,24 @@ const tasksPath = path.join(__dirname, 'tasks.json');
 function loadTasks() {
   try {
     const data = fs.readFileSync(tasksPath, 'utf8');
-    return JSON.parse(data);
+    const tasks = JSON.parse(data);
+    return Array.isArray(tasks) ? tasks : [];
   } catch (error) {
+    if (error.code !== 'ENOENT') {
+      console.error('No se pudo leer tasks.json. Se iniciará una lista vacía.');
+    }
     return [];
   }
 }
 
 function saveTasks(tasks) {
-  fs.writeFileSync(tasksPath, JSON.stringify(tasks, null, 2), 'utf8');
+  try {
+    fs.writeFileSync(tasksPath, JSON.stringify(tasks, null, 2) + '\n', 'utf8');
+    return true;
+  } catch (error) {
+    console.error('No se pudieron guardar las tareas:', error.message);
+    return false;
+  }
 }
 
 const rl = readline.createInterface({
@@ -23,7 +33,7 @@ const rl = readline.createInterface({
 });
 
 function showMenu() {
-  console.log('\n=== Ejercicio GitHub: Mi Repositorio ===');
+  console.log('\n=== Mi lista de tareas ===');
   console.log('1) Ver tareas');
   console.log('2) Agregar tarea');
   console.log('3) Eliminar tarea');
@@ -48,8 +58,9 @@ function addTask(tasks, callback) {
       return callback(tasks);
     }
     tasks.push(taskName.trim());
-    saveTasks(tasks);
-    console.log(`Tarea agregada: "${taskName.trim()}"`);
+    if (saveTasks(tasks)) {
+      console.log(`Tarea agregada: "${taskName.trim()}"`);
+    }
     callback(tasks);
   });
 }
@@ -68,8 +79,9 @@ function removeTask(tasks, callback) {
       return callback(tasks);
     }
     const removed = tasks.splice(index, 1);
-    saveTasks(tasks);
-    console.log(`Tarea eliminada: "${removed[0]}"`);
+    if (saveTasks(tasks)) {
+      console.log(`Tarea eliminada: "${removed[0]}"`);
+    }
     callback(tasks);
   });
 }

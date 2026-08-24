@@ -1,0 +1,14 @@
+{
+  "name": "mi-lista-de-tareas",
+  "version": "1.0.0",
+  "description": "Mini aplicación de consola para administrar tareas.",
+  "main": "main.js",
+  "scripts": {
+    "start": "node main.js",
+    "check": "node --check main.js"
+  },
+  "engines": {
+    "node": ">=18"
+  },
+  "license": "MIT"
+}
