@@ -1,6 +1,6 @@
 ﻿# Mi lista de tareas
 
-Mini aplicación de consola hecha con Node.js para agregar, consultar y eliminar tareas. Las tareas se guardan localmente en `tasks.json`.
+Mini aplicación de consola hecha con Node.js para administrar tareas. Permite agregar, consultar, editar, buscar, completar y eliminar tareas. La información se guarda localmente en `tasks.json`.
 
 ## Requisitos
 
@@ -17,7 +17,11 @@ Desde el menú puedes:
 1. Ver las tareas actuales.
 2. Agregar una tarea.
 3. Eliminar una tarea por su número.
-4. Salir.
+4. Marcar una tarea como completada o pendiente.
+5. Editar una tarea.
+6. Buscar tareas por texto.
+7. Ver estadísticas.
+8. Salir.
 
 Para comprobar la sintaxis del programa:
 
