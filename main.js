@@ -1,39 +1,13 @@
-const fs = require('fs');
-const path = require('path');
 const readline = require('readline');
-
-const tasksPath = path.join(__dirname, 'tasks.json');
-
-function loadTasks() {
-  try {
-    const data = fs.readFileSync(tasksPath, 'utf8');
-    const tasks = JSON.parse(data);
-    return Array.isArray(tasks)
-      ? tasks.map((task) => typeof task === 'string'
-        ? { title: task, completed: false, priority: 'media' }
-        : {
-          title: task.title,
-          completed: Boolean(task.completed),
-          priority: task.priority || 'media',
-        })
-      : [];
-  } catch (error) {
-    if (error.code !== 'ENOENT') {
-      console.error('No se pudo leer tasks.json. Se iniciará una lista vacía.');
-    }
-    return [];
-  }
-}
-
-function saveTasks(tasks) {
-  try {
-    fs.writeFileSync(tasksPath, JSON.stringify(tasks, null, 2) + '\n', 'utf8');
-    return true;
-  } catch (error) {
-    console.error('No se pudieron guardar las tareas:', error.message);
-    return false;
-  }
-}
+const { loadTasks, saveTasks } = require('./storage');
+const {
+  addTask: createTask,
+  removeTask: deleteTask,
+  toggleTask,
+  editTask: updateTask,
+  searchTasks: findTasks,
+  getStats,
+} = require('./taskService');
 
 const rl = readline.createInterface({
   input: process.stdin,
@@ -71,28 +45,11 @@ function getTaskIndex(input, tasks) {
 
 function addTask(tasks, callback) {
   rl.question('Nombre de la tarea: ', (taskName) => {
-    if (!taskName.trim()) {
-      console.log('Tarea vacía, intenta de nuevo.');
-      return callback(tasks);
-    }
-    const title = taskName.trim();
-    if (tasks.some((task) => task.title.toLowerCase() === title.toLowerCase())) {
-      console.log('Esa tarea ya existe.');
-      return callback(tasks);
-    }
-
     rl.question('Prioridad (alta/media/baja): ', (priorityInput) => {
-      const priority = priorityInput.trim().toLowerCase();
-      if (!['alta', 'media', 'baja'].includes(priority)) {
-        console.log('Prioridad inválida. Se usará media.');
-      }
-      tasks.push({
-        title,
-        completed: false,
-        priority: ['alta', 'media', 'baja'].includes(priority) ? priority : 'media',
-      });
-      if (saveTasks(tasks)) {
-        console.log(`Tarea agregada: "${title}"`);
+      const result = createTask(tasks, taskName, priorityInput.trim().toLowerCase());
+      console.log(result.message);
+      if (result.success && saveTasks(tasks)) {
+        console.log('Cambios guardados.');
       }
       callback(tasks);
     });
@@ -117,9 +74,9 @@ function removeTask(tasks, callback) {
         console.log('Eliminación cancelada.');
         return callback(tasks);
       }
-      const removed = tasks.splice(index, 1);
+      const removed = deleteTask(tasks, index);
       if (saveTasks(tasks)) {
-        console.log(`Tarea eliminada: "${removed[0].title}"`);
+        console.log(`Tarea eliminada: "${removed.title}"`);
       }
       callback(tasks);
     });
@@ -140,10 +97,10 @@ function completeTask(tasks, callback) {
       return callback(tasks);
     }
 
-    tasks[index].completed = !tasks[index].completed;
+    const task = toggleTask(tasks, index);
     if (saveTasks(tasks)) {
-      const state = tasks[index].completed ? 'completada' : 'pendiente';
-      console.log(`Tarea marcada como ${state}: "${tasks[index].title}"`);
+      const state = task.completed ? 'completada' : 'pendiente';
+      console.log(`Tarea marcada como ${state}: "${task.title}"`);
     }
     callback(tasks);
   });
@@ -163,14 +120,10 @@ function editTask(tasks, callback) {
       return callback(tasks);
     }
     rl.question('Nuevo nombre: ', (newTitle) => {
-      const title = newTitle.trim();
-      if (!title) {
-        console.log('El nombre no puede estar vacío.');
-        return callback(tasks);
-      }
-      tasks[index].title = title;
-      if (saveTasks(tasks)) {
-        console.log('Tarea actualizada correctamente.');
+      const result = updateTask(tasks, index, newTitle);
+      console.log(result.message);
+      if (result.success && saveTasks(tasks)) {
+        console.log('Cambios guardados.');
       }
       callback(tasks);
     });
@@ -179,7 +132,7 @@ function editTask(tasks, callback) {
 
 function searchTasks(tasks, callback) {
   rl.question('Texto a buscar: ', (query) => {
-    const matches = tasks.filter((task) => task.title.toLowerCase().includes(query.trim().toLowerCase()));
+    const matches = findTasks(tasks, query);
     if (!matches.length) {
       console.log('No se encontraron tareas.');
     } else {
@@ -194,10 +147,10 @@ function searchTasks(tasks, callback) {
 }
 
 function showStats(tasks, callback) {
-  const completed = tasks.filter((task) => task.completed).length;
-  console.log(`\nTotal: ${tasks.length}`);
-  console.log(`Completadas: ${completed}`);
-  console.log(`Pendientes: ${tasks.length - completed}`);
+  const stats = getStats(tasks);
+  console.log(`\nTotal: ${stats.total}`);
+  console.log(`Completadas: ${stats.completed}`);
+  console.log(`Pendientes: ${stats.pending}`);
   callback(tasks);
 }
 
@@ -222,7 +175,7 @@ function main() {
       case '7':
         return showStats(tasks, main);
       case '8':
-        console.log('¡Listo! Termina el ejercicio y usa Git para guardar cambios.');
+        console.log('¡Hasta luego!');
         rl.close();
         break;
       default:
